@@ -1,0 +1,161 @@
+pin_kod = "2611"
+balans = 0.0
+borc = 0.0
+gedis_sayi = 0
+limit = 100.0
+rejim = "Normal"
+
+emeliyyatlar = []
+
+# statistika deyisenleri
+stat_gedis_sayi = 0
+stat_umumi_odenis = 0.0
+stat_cemi_endirim = 0.0
+stat_cemi_artirma = 0.0
+
+# pin giris
+cehd = 3
+ugurlu_giris = False
+
+while cehd > 0:
+    giris = input("4 rəqəmli PIN daxil edin: ")
+    if giris == pin_kod:
+        ugurlu_giris = True
+        print("Giriş uğurludur!")
+        break
+    else:
+        cehd -= 1
+        print(f"Yanlış PIN! Qalan cəhd: {cehd}")
+
+if not ugurlu_giris:
+    print("Cehd Limitinizi doldurdunuz. Proqram dayanir...")
+    exit()
+
+# esas sehife
+while True:
+    print(f"\n--- METROKART SİMULYATORU (Rejim: {rejim}) ---")
+    print(f"Balans: {balans} AZN | Borc: {borc} AZN")
+    print("1) Balansı göstər\n2) Balans artır\n3) Gediş et\n4) Son əməliyyatlara bax\n5) Günlük statistika\n6) Parametrlər\n0) Çıxış")
+
+    secim = input("Seçiminizi edin: ")
+
+    # giris testi
+    if not secim.isdigit():
+        print("Xəbərdarlıq: Zəhmət olmasa rəqəm daxil edin!")
+        continue
+
+    # Balansin gosterilme
+    if secim == "1":
+        print(f"Cari balans: {balans} AZN")
+        if borc > 0:
+            print(f"Mövcud borc: {borc} AZN")
+
+    # Balansin artirilmasi
+    elif secim == "2":
+        try:
+            artim = float(input("Artırılacaq məbləğ: "))
+            if artim <= 0:
+                print("Xəta: Yalnız müsbət məbləğ daxil edilməlidir!")
+            elif stat_cemi_artirma + artim > limit:
+                print(f"Xəta: Gündəlik limit aşıldı! Maksimum: {limit} AZN")
+            else:
+                # borcu silmek
+                if borc > 0:
+                    if artim >= borc:
+                        artim -= borc
+                        borc = 0
+                        print("Borcunuz tam silindi.")
+                    else:
+                        borc -= artim
+                        print(f"Məbləğ borca yönləndirildi. Qalan borc: {borc}")
+                        artim = 0
+
+                balans += artim
+                stat_cemi_artirma += artim
+                # emeliyyatlarin son emeliyyat listine daxili
+                emeliyyatlar.append(f"Tip: Artırma, Məbləğ: {artim}, Endirim: 0.00, Yeni Balans: {balans}")
+                print(f"Balans artırıldı. Yeni balans: {balans}")
+        except ValueError:
+            print("Xəta: Düzgün rəqəm daxil edin!")
+
+    # gedisin edilmesi
+    elif secim == "3":
+        # rejime gore secilen endirim
+        if rejim == "Tələbə":
+            qiymet = 0.20
+        elif rejim == "Pensiyaçı":
+            qiymet = 0.15
+        else: 
+            if gedis_sayi == 0:
+                qiymet = 0.40
+            elif 1 <= gedis_sayi <= 3: 
+                qiymet = 0.36
+            else: 
+                qiymet = 0.30
+
+        endirim = 0.40 - qiymet if qiymet < 0.40 else 0.0
+
+        if balans >= qiymet:
+            balans -= qiymet
+            gedis_sayi += 1
+            stat_gedis_sayi += 1
+            stat_umumi_odenis += qiymet
+            stat_cemi_endirim += endirim
+            emeliyyatlar.append(f"Tip: Gediş, Məbləğ: {qiymet}, Endirim: {endirim}, Yeni Balans: {balans}")
+            print("Keçid uğurludur!")
+
+        # Tecili kecid
+        elif 0.30 <= balans < 0.40 and rejim == "Normal":
+            print(f"Balansınız {balans} AZN-dir. Təcili keçid təklif edilir (0.30 AZN + 0.10 AZN borc).")
+            cavab = input("Razısınız? (y/n): ")
+            if cavab.lower() == 'y':
+                balans = 0 
+                borc += 0.10
+                gedis_sayi += 1
+                stat_gedis_sayi += 1
+                stat_umumi_odenis += 0.30
+                emeliyyatlar.append(f"Tip: Təcili Gediş, Məbləğ: 0.30, Borc: +0.10, Yeni Balans: 0.00")
+                print("Təcili keçid edildi.")
+        else:
+            print("Keçid rədd olundu: Balans yetərsizdir!")
+
+    # son emeliyyatlara baxmaq
+    elif secim == "4":
+        if not emeliyyatlar:
+            print("Heç bir əməliyyat yoxdur.")
+        else:
+            n = int(input("Son neçə əməliyyatı görmək istəyirsiniz? "))
+            print(f"\n--- Son {n} əməliyyat ---")
+            for emeliyat in emeliyyatlar[-n:]:
+                print(emeliyyat)
+
+    # statistikalara baxmaq
+    elif secim == "5":
+        print("\n--- GÜNLÜK STATİSTİKA ---")
+        print(f"Gediş sayı: {stat_gedis_sayi}")
+        print(f"Ümumi ödəniş: {stat_umumi_odenis} AZN")
+        print(f"Cəmi endirimlər: {stat_cemi_endirim} AZN")
+        print(f"Cəmi artırılan məbləğ: {stat_cemi_artirma:.} AZN")
+
+    # secimler
+    elif secim == "6":
+        print("1) Günlük artırma limitini dəyiş")
+        print("2) Endirim rejimini dəyiş")
+        p_secim = input("Seçim: ")
+        if p_secim == "1":
+            limit = float(input("Yeni limit daxil edin: "))
+            print("Limit yeniləndi.")
+        elif p_secim == "2":
+            print("1. Normal\n2. Tələbə\n3. Pensiyaçı")
+            r_secim = input("Rejim seçin: ")
+            if r_secim == "1": rejim = "Normal"
+            elif r_secim == "2": rejim = "Tələbə"
+            elif r_secim == "3": rejim = "Pensiyaçı"
+            print(f"Rejim dəyişdirildi: {rejim}")
+
+    # cixmaq
+    elif secim == "0":
+        print("Proqramdan çıxılır...")
+        break
+    else:
+        print("Yanlış seçim!")
